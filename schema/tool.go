@@ -17,6 +17,9 @@
 package schema
 
 import (
+	"bytes"
+	"encoding/gob"
+	"encoding/json"
 	"sort"
 
 	"github.com/eino-contrib/jsonschema"
@@ -126,6 +129,16 @@ type ToolInfo struct {
 	// Used to tell the model how/when/why to use the tool.
 	// You can provide few-shot examples as a part of the description.
 	Desc string
+	// DeferLoading indicates that the tool should not be included in the initial
+	// tool list sent to the model. If the model supports ToolSearch, the tool will
+	// only be loaded and exposed after it is discovered through a tool search.
+	// For models that do not support ToolSearch, this flag is ignored and the tool
+	// behaves like a regular tool.
+	DeferLoading bool
+	// IsToolSearchTool indicates that this tool is a tool search tool, which is used to search
+	// for other tools. When the model calls this tool, the framework performs a tool search
+	// and returns the matching tools instead of executing a regular tool invocation.
+	IsToolSearchTool bool
 	// Extra is the extra information for the tool.
 	Extra map[string]any
 
@@ -135,6 +148,80 @@ type ToolInfo struct {
 	//  - use jsonschema: schema.NewParamsOneOfByJSONSchema(jsonschema)
 	// If is nil, signals that the tool does not need any input parameter
 	*ParamsOneOf
+}
+
+type toolInfoForSerialization struct {
+	Name             string
+	Desc             string
+	DeferLoading     bool
+	IsToolSearchTool bool
+	Extra            map[string]any
+	HasParamsOneOf   bool
+	Params           map[string]*ParameterInfo
+	JSONSchema       *jsonschema.Schema
+}
+
+func (tmp *toolInfoForSerialization) fromToolInfo(t *ToolInfo) {
+	tmp.Name = t.Name
+	tmp.Desc = t.Desc
+	tmp.DeferLoading = t.DeferLoading
+	tmp.IsToolSearchTool = t.IsToolSearchTool
+	tmp.Extra = t.Extra
+	if t.ParamsOneOf != nil {
+		tmp.HasParamsOneOf = true
+		tmp.Params = t.ParamsOneOf.params
+		tmp.JSONSchema = t.ParamsOneOf.jsonschema
+	}
+}
+
+func (tmp *toolInfoForSerialization) toToolInfo(t *ToolInfo) {
+	t.Name = tmp.Name
+	t.Desc = tmp.Desc
+	t.DeferLoading = tmp.DeferLoading
+	t.IsToolSearchTool = tmp.IsToolSearchTool
+	t.Extra = tmp.Extra
+	if tmp.HasParamsOneOf {
+		t.ParamsOneOf = &ParamsOneOf{
+			params:     tmp.Params,
+			jsonschema: tmp.JSONSchema,
+		}
+	}
+}
+
+func (t *ToolInfo) UnmarshalJSON(bytes []byte) error {
+	tmp := &toolInfoForSerialization{}
+	if err := json.Unmarshal(bytes, tmp); err != nil {
+		return err
+	}
+	tmp.toToolInfo(t)
+	return nil
+}
+
+func (t *ToolInfo) MarshalJSON() ([]byte, error) {
+	tmp := &toolInfoForSerialization{}
+	tmp.fromToolInfo(t)
+	return json.Marshal(tmp)
+}
+
+func (t *ToolInfo) GobEncode() ([]byte, error) {
+	tmp := &toolInfoForSerialization{}
+	tmp.fromToolInfo(t)
+	buf := new(bytes.Buffer)
+	err := gob.NewEncoder(buf).Encode(tmp)
+	if err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func (t *ToolInfo) GobDecode(b []byte) error {
+	tmp := &toolInfoForSerialization{}
+	err := gob.NewDecoder(bytes.NewBuffer(b)).Decode(tmp)
+	if err != nil {
+		return err
+	}
+	tmp.toToolInfo(t)
+	return nil
 }
 
 // ParameterInfo is the information of a parameter.

@@ -565,14 +565,14 @@ func TestMiddlewareSummarize(t *testing.T) {
 			}).Times(1)
 
 		mw := &middleware{
-		cfg: &Config{
-			Model: cm,
-		},
-	}
+			cfg: &Config{
+				Model: cm,
+			},
+		}
 
-	testMsg := []adk.Message{schema.UserMessage("test")}
-	_, err := mw.summarize(ctx, testMsg, testMsg)
-	assert.NoError(t, err)
+		testMsg := []adk.Message{schema.UserMessage("test")}
+		_, err := mw.summarize(ctx, testMsg, testMsg)
+		assert.NoError(t, err)
 	})
 
 	t.Run("uses context messages", func(t *testing.T) {
@@ -603,10 +603,10 @@ func TestMiddlewareSummarize(t *testing.T) {
 		}
 
 		contextMsgs := []adk.Message{
-		schema.UserMessage("context message"),
-	}
-	_, err := mw.summarize(ctx, contextMsgs, contextMsgs)
-	assert.NoError(t, err)
+			schema.UserMessage("context message"),
+		}
+		_, err := mw.summarize(ctx, contextMsgs, contextMsgs)
+		assert.NoError(t, err)
 	})
 
 	t.Run("uses GenModelInput", func(t *testing.T) {
@@ -628,17 +628,17 @@ func TestMiddlewareSummarize(t *testing.T) {
 			}).Times(1)
 
 		mw := &middleware{
-		cfg: &Config{
-			Model: cm,
-			GenModelInput: func(ctx context.Context, defaultSystemInstruction, userInstruction adk.Message, originalMsgs []adk.Message) ([]adk.Message, error) {
-				return expectedInput, nil
+			cfg: &Config{
+				Model: cm,
+				GenModelInput: func(ctx context.Context, defaultSystemInstruction, userInstruction adk.Message, originalMsgs []adk.Message) ([]adk.Message, error) {
+					return expectedInput, nil
+				},
 			},
-		},
-	}
+		}
 
-	testMsg := []adk.Message{schema.UserMessage("test")}
-	_, err := mw.summarize(ctx, testMsg, testMsg)
-	assert.NoError(t, err)
+		testMsg := []adk.Message{schema.UserMessage("test")}
+		_, err := mw.summarize(ctx, testMsg, testMsg)
+		assert.NoError(t, err)
 	})
 
 	t.Run("GenModelInput error", func(t *testing.T) {
@@ -646,18 +646,18 @@ func TestMiddlewareSummarize(t *testing.T) {
 		cm := mockModel.NewMockBaseChatModel(ctrl)
 
 		mw := &middleware{
-		cfg: &Config{
-			Model: cm,
-			GenModelInput: func(ctx context.Context, defaultSystemInstruction, userInstruction adk.Message, originalMsgs []adk.Message) ([]adk.Message, error) {
-				return nil, errors.New("gen input error")
+			cfg: &Config{
+				Model: cm,
+				GenModelInput: func(ctx context.Context, defaultSystemInstruction, userInstruction adk.Message, originalMsgs []adk.Message) ([]adk.Message, error) {
+					return nil, errors.New("gen input error")
+				},
 			},
-		},
-	}
+		}
 
-	testMsg := []adk.Message{schema.UserMessage("test")}
-	_, err := mw.summarize(ctx, testMsg, testMsg)
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "gen input error")
+		testMsg := []adk.Message{schema.UserMessage("test")}
+		_, err := mw.summarize(ctx, testMsg, testMsg)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "gen input error")
 	})
 
 	t.Run("uses custom instruction", func(t *testing.T) {
@@ -675,15 +675,15 @@ func TestMiddlewareSummarize(t *testing.T) {
 			}).Times(1)
 
 		mw := &middleware{
-		cfg: &Config{
-			Model:           cm,
-			UserInstruction: "custom instruction",
-		},
-	}
+			cfg: &Config{
+				Model:           cm,
+				UserInstruction: "custom instruction",
+			},
+		}
 
-	testMsg := []adk.Message{schema.UserMessage("test")}
-	_, err := mw.summarize(ctx, testMsg, testMsg)
-	assert.NoError(t, err)
+		testMsg := []adk.Message{schema.UserMessage("test")}
+		_, err := mw.summarize(ctx, testMsg, testMsg)
+		assert.NoError(t, err)
 	})
 
 	t.Run("model generate error", func(t *testing.T) {
@@ -693,14 +693,14 @@ func TestMiddlewareSummarize(t *testing.T) {
 			Return(nil, errors.New("generate error")).Times(1)
 
 		mw := &middleware{
-		cfg: &Config{
-			Model: cm,
-		},
-	}
+			cfg: &Config{
+				Model: cm,
+			},
+		}
 
-	testMsg := []adk.Message{schema.UserMessage("test")}
-	_, err := mw.summarize(ctx, testMsg, testMsg)
-	assert.Error(t, err)
+		testMsg := []adk.Message{schema.UserMessage("test")}
+		_, err := mw.summarize(ctx, testMsg, testMsg)
+		assert.Error(t, err)
 	})
 }
 
